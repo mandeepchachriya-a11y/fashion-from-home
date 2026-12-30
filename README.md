@@ -38,7 +38,7 @@ Open `http://localhost:8080` in your browser. (Zero external npm packages requir
 
 1. Open this repository on GitHub → **Settings** → **Pages**.
 2. Under **Build and deployment → Source**, select **Deploy from a branch**.
-3. Choose branch `main` and folder `/ (root)`, then click **Save**.
+3. Choose branch `initial-app` and folder `/ (root)`, then click **Save**.
 4. Aapka shareable link kuch seconds mein live ho jayega!
 
 ## Next Steps (Production Roadmap)
