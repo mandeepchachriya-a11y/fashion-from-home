@@ -148,9 +148,19 @@
   }
 
   // ==================== Navigation ====================
+  function switchMainTab(tabName) {
+    if (tabName === 'shop') {
+      switchView('studio');
+    } else {
+      switchView('discover');
+    }
+  }
+
   function switchView(viewName, options = {}) {
     currentView = viewName;
-    document.querySelectorAll('.view-section').forEach((sec) => sec.classList.remove('is-active'));
+    const activeMainTab = viewName === 'studio' ? 'shop' : 'clients';
+    document.body.dataset.mainTab = activeMainTab;
+
     const targetId =
       viewName === 'discover'
         ? 'viewDiscover'
@@ -161,20 +171,37 @@
         : viewName === 'saved'
         ? 'viewSaved'
         : 'viewStudio';
-    $(targetId)?.classList.add('is-active');
 
-    document.querySelectorAll('.nav-tab, .mobile-nav-btn').forEach((btn) => {
+    document.querySelectorAll('.view-section').forEach((sec) => {
+      const isTarget = sec.id === targetId;
+      sec.classList.toggle('is-active', isTarget);
+      sec.hidden = !isTarget;
+    });
+
+    document.querySelectorAll('[data-main-tab]').forEach((btn) => {
+      const isMatch = btn.dataset.mainTab === activeMainTab;
+      btn.classList.toggle('is-active', isMatch);
+      if (btn.getAttribute('role') === 'tab') {
+        btn.setAttribute('aria-selected', String(isMatch));
+      }
+    });
+
+    document.querySelectorAll('.subnav-pill').forEach((btn) => {
       const matchView = viewName === 'shop-profile' ? 'shops' : viewName;
       btn.classList.toggle('is-active', btn.dataset.view === matchView);
     });
 
-    if (viewName === 'shops') renderShopsDirectory();
-    if (viewName === 'saved') renderSavedView();
-    if (viewName === 'studio') renderStudio();
-    if (viewName === 'discover') {
-      renderHeroStats();
-      renderStockGrid();
-      renderFeaturedShops();
+    try {
+      if (viewName === 'shops') renderShopsDirectory();
+      if (viewName === 'saved') renderSavedView();
+      if (viewName === 'studio') renderStudio();
+      if (viewName === 'discover') {
+        renderHeroStats();
+        renderStockGrid();
+        renderFeaturedShops();
+      }
+    } catch (err) {
+      console.error('View render error:', viewName, err);
     }
 
     if (!options.keepScroll) {
@@ -197,11 +224,10 @@
   function updateSavedBadges() {
     const total = state.savedIds.length;
     const badge = $('savedCountBadge');
-    const mobileBadge = $('mobileSavedBadge');
-    badge.textContent = String(total);
-    badge.hidden = total === 0;
-    mobileBadge.textContent = String(total);
-    mobileBadge.hidden = total === 0;
+    if (badge) {
+      badge.textContent = String(total);
+      badge.hidden = total === 0;
+    }
   }
 
   function renderHeroStats() {
@@ -473,7 +499,7 @@
         : lastViewBeforeProfile === 'saved'
         ? '\u2190 Back to Saved'
         : lastViewBeforeProfile === 'studio'
-        ? '\u2190 Back to Post Stock'
+        ? '\u2190 Back to Shop Tab'
         : '\u2190 Back to Shops';
 
     $('shopProfileContainer').innerHTML = `
@@ -907,7 +933,11 @@
 
   // ==================== Event Bindings ====================
   function bindEvents() {
-    $('brandHomeBtn').addEventListener('click', () => switchView('discover'));
+    $('brandHomeBtn').addEventListener('click', () => switchMainTab('clients'));
+
+    document.querySelectorAll('[data-main-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => switchMainTab(btn.dataset.mainTab));
+    });
 
     document.querySelectorAll('[data-view]').forEach((btn) => {
       btn.addEventListener('click', () => switchView(btn.dataset.view));
@@ -1004,8 +1034,22 @@
       }
     });
 
-    // Delegated clicks for cards, save buttons, shop links, follow buttons
+    // Delegated clicks for main tabs, sub-views, cards, save buttons, shop links, follow buttons
     document.addEventListener('click', (e) => {
+      const mainTabBtn = e.target.closest('[data-main-tab]');
+      if (mainTabBtn) {
+        e.preventDefault();
+        switchMainTab(mainTabBtn.dataset.mainTab);
+        return;
+      }
+
+      const viewBtn = e.target.closest('[data-view]');
+      if (viewBtn) {
+        e.preventDefault();
+        switchView(viewBtn.dataset.view);
+        return;
+      }
+
       const saveBtn = e.target.closest('[data-toggle-save]');
       if (saveBtn) {
         e.stopPropagation();
@@ -1297,8 +1341,6 @@
   renderCategoryChips();
   initStudioControls();
   updateSavedBadges();
-  renderHeroStats();
-  renderStockGrid();
-  renderFeaturedShops();
   bindEvents();
+  switchView('discover', { keepScroll: true });
 })();

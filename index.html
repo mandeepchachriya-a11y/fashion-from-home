@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=3" />
 </head>
 <body>
   <div class="app-shell">
@@ -47,8 +47,39 @@
           </span>
         </button>
 
-        <!-- Primary Search Bar -->
-        <div class="header-search-wrap" role="search">
+        <!-- Two Primary Main Tabs Switcher -->
+        <nav class="main-tab-switcher" role="tablist" aria-label="Choose Clients or Shop mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected="true"
+            class="main-tab-btn is-active"
+            data-main-tab="clients"
+            id="mainTabClientsBtn"
+          >
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.8"/>
+              <path d="m13.2 13.2 3.3 3.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <span>Clients</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="main-tab-btn"
+            data-main-tab="shop"
+            id="mainTabShopBtn"
+          >
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+              <path d="M3 8 4.4 4h11.2L17 8a2.7 2.7 0 0 1-4.5 2 2.7 2.7 0 0 1-5 0A2.7 2.7 0 0 1 3 8ZM4.5 10.3V16.5h11v-6.2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+            <span>Shop</span>
+          </button>
+        </nav>
+
+        <!-- Clients Search Bar (shown in Clients mode) -->
+        <div class="header-search-wrap" role="search" id="headerSearchWrap">
           <label class="sr-only" for="globalSearchInput">Search city, shops or clothing items</label>
           <svg class="search-icon" viewBox="0 0 20 20" width="17" height="17" fill="none" aria-hidden="true">
             <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.7"/>
@@ -72,40 +103,45 @@
           </button>
         </div>
 
-        <!-- Desktop Navigation & Primary Actions -->
-        <nav class="desktop-nav" aria-label="Primary navigation">
-          <button type="button" class="nav-tab is-active" data-view="discover" id="navDiscoverBtn">Discover</button>
-          <button type="button" class="nav-tab" data-view="shops" id="navShopsBtn">Shops</button>
-          <button type="button" class="nav-tab nav-tab-icon" data-view="saved" id="navSavedBtn">
-            <span>Saved</span>
-            <span class="count-badge" id="savedCountBadge" hidden>0</span>
-          </button>
-          <button type="button" class="btn btn-primary btn-sm" data-view="studio" id="navStudioBtn">
-            <svg viewBox="0 0 18 18" width="15" height="15" fill="none" aria-hidden="true">
-              <path d="M9 3.5v11M3.5 9h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-            <span>Post Stock</span>
-          </button>
-        </nav>
+        <!-- Shop mode helper label -->
+        <div class="shop-header-label" id="shopHeaderLabel">
+          <span>Shopkeeper Workspace</span>
+        </div>
       </div>
     </header>
 
+    <!-- Secondary Sub-Nav inside Clients Tab -->
+    <div class="clients-subnav-wrap" id="clientsSubnavWrap">
+      <div class="container clients-subnav" role="navigation" aria-label="Clients sections">
+        <button type="button" class="subnav-pill is-active" data-view="discover" id="navDiscoverBtn">
+          Search Clothes
+        </button>
+        <button type="button" class="subnav-pill" data-view="shops" id="navShopsBtn">
+          All Shops
+        </button>
+        <button type="button" class="subnav-pill subnav-pill-icon" data-view="saved" id="navSavedBtn">
+          <span>Saved</span>
+          <span class="count-badge" id="savedCountBadge" hidden>0</span>
+        </button>
+      </div>
+    </div>
+
     <!-- Main View Content -->
     <main class="main-content" id="mainContent">
-      <!-- ==================== DISCOVER VIEW ==================== -->
+      <!-- ==================== DISCOVER VIEW (CLIENTS) ==================== -->
       <section class="view-section is-active" id="viewDiscover" aria-label="Discover fresh local stock">
         <!-- Editorial Hero -->
         <div class="container hero-wrapper">
           <div class="hero-card">
             <div class="hero-copy">
-              <p class="hero-eyebrow">Local Market Guide</p>
-              <h1 class="hero-headline">Dukan ka naya stock, ab ghar baithe pata kare .</h1>
+              <p class="hero-eyebrow">Clients &middot; Local Market Guide</p>
+              <h1 class="hero-headline">Dukan ka naya stock, ab ghar baithe pata kare.</h1>
               <p class="hero-subtext">
-                Search local clothing shops across any city, bazaar, or neighbourhood. Shopkeepers from any location can register their shop and post fresh arrivals.
+                Search local clothing shops across any city, bazaar, or neighbourhood. Shopkeepers from any location can upload fresh arrivals from the Shop tab.
               </p>
               <div class="hero-actions">
-                <button type="button" class="btn btn-primary" id="heroExploreBtn">Explore Fresh Stock</button>
-                <button type="button" class="btn btn-secondary" id="heroShopPostBtn">Shop Owner? Post Stock</button>
+                <button type="button" class="btn btn-primary" id="heroExploreBtn">Search Clothes</button>
+                <button type="button" class="btn btn-secondary" id="heroShopPostBtn">Open Shop Tab</button>
               </div>
               <dl class="hero-stats" aria-label="Market highlights">
                 <div class="hero-stat">
@@ -234,7 +270,7 @@
         <!-- Transparent Demo Notice -->
         <div class="container">
           <p class="demo-banner-note" id="demoDataNote">
-            Demo preview: Sample shops across different cities &amp; placeholder contact numbers are preloaded. Shopkeepers from <strong>any location</strong> can register their real shop &amp; post stock inside <strong>Post Stock</strong>.
+            Demo preview: Sample shops across different cities &amp; placeholder contact numbers are preloaded. Shopkeepers from <strong>any location</strong> can register their real shop &amp; upload stock in the <strong>Shop</strong> tab.
           </p>
         </div>
       </section>
@@ -324,12 +360,12 @@
         </div>
       </section>
 
-      <!-- ==================== SHOPKEEPER STUDIO VIEW ==================== -->
-      <section class="view-section" id="viewStudio" aria-label="Shopkeeper stock posting panel">
+      <!-- ==================== SHOPKEEPER STUDIO VIEW (SHOP TAB) ==================== -->
+      <section class="view-section" id="viewStudio" aria-label="Shopkeeper item upload panel">
         <div class="container view-header">
           <div>
-            <p class="hero-eyebrow">Shopkeeper Panel</p>
-            <h2 class="page-heading">Post New Stock in 10 Seconds</h2>
+            <p class="hero-eyebrow">Shop Tab &middot; Upload Items</p>
+            <h2 class="page-heading">Upload New Stock in 10 Seconds</h2>
             <p class="section-subtitle">Register a shop from any city, upload fresh stock photos, and track views &amp; WhatsApp inquiries.</p>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" id="studioAddShopBtn">+ Register New Shop</button>
@@ -385,8 +421,8 @@
                 <div class="form-field">
                   <label for="postFreshnessSelect">Arrival Tag</label>
                   <select id="postFreshnessSelect">
-                    <option value="today"> Today</option>
-                    <option value="yesterday">yesterday (Yesterday)</option>
+                    <option value="today">Today</option>
+                    <option value="yesterday">Yesterday</option>
                     <option value="week">This Week</option>
                   </select>
                 </div>
@@ -481,42 +517,29 @@
           <p class="footer-copy">Connecting shoppers everywhere with fresh arrivals at local clothing shops.</p>
         </div>
         <div class="footer-links">
-          <button type="button" class="footer-link-btn" data-view="discover">Discover Stock</button>
+          <button type="button" class="footer-link-btn" data-view="discover">Clients &mdash; Search Clothes</button>
           <button type="button" class="footer-link-btn" data-view="shops">All Shops</button>
-          <button type="button" class="footer-link-btn" data-view="studio">For Shop Owners</button>
+          <button type="button" class="footer-link-btn" data-view="studio">Shop &mdash; Upload Items</button>
         </div>
       </div>
     </footer>
 
-    <!-- Mobile Bottom Navigation -->
-    <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
-      <button type="button" class="mobile-nav-btn is-active" data-view="discover">
-        <svg viewBox="0 0 22 22" width="21" height="21" fill="none" aria-hidden="true">
-          <path d="M3.5 9.8 11 3.5l7.5 6.3V18a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V9.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <!-- Mobile Bottom Navigation (Two Main Tabs) -->
+    <nav class="mobile-bottom-nav" aria-label="Choose Clients or Shop tab">
+      <button type="button" class="mobile-nav-btn is-active" data-main-tab="clients" id="mobileTabClientsBtn">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+          <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.8"/>
+          <path d="m13.2 13.2 3.3 3.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
         </svg>
-        <span>Discover</span>
+        <span>Clients</span>
+        <span class="mobile-nav-meta">Search</span>
       </button>
-      <button type="button" class="mobile-nav-btn" data-view="shops">
-        <svg viewBox="0 0 22 22" width="21" height="21" fill="none" aria-hidden="true">
-          <path d="M3.5 8.5 5 4h12l1.5 4.5a3 3 0 0 1-5 2.2 3 3 0 0 1-5 0 3 3 0 0 1-5-2.2ZM5 11v7.5h12V11" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      <button type="button" class="mobile-nav-btn" data-main-tab="shop" id="mobileTabShopBtn">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+          <path d="M3 8 4.4 4h11.2L17 8a2.7 2.7 0 0 1-4.5 2 2.7 2.7 0 0 1-5 0A2.7 2.7 0 0 1 3 8ZM4.5 10.3V16.5h11v-6.2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
         </svg>
-        <span>Shops</span>
-      </button>
-      <button type="button" class="mobile-nav-btn" data-view="saved">
-        <span class="mobile-icon-wrap">
-          <svg viewBox="0 0 22 22" width="21" height="21" fill="none" aria-hidden="true">
-            <path d="M11 18.5s-7-4.4-7-9.6A4.1 4.1 0 0 1 11 6.3a4.1 4.1 0 0 1 7 2.6c0 5.2-7 9.6-7 9.6Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-          </svg>
-          <span class="mobile-badge" id="mobileSavedBadge" hidden>0</span>
-        </span>
-        <span>Saved</span>
-      </button>
-      <button type="button" class="mobile-nav-btn" data-view="studio">
-        <svg viewBox="0 0 22 22" width="21" height="21" fill="none" aria-hidden="true">
-          <rect x="3.5" y="3.5" width="15" height="15" rx="4" stroke="currentColor" stroke-width="1.6"/>
-          <path d="M11 7.2v7.6M7.2 11h7.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-        </svg>
-        <span>Post</span>
+        <span>Shop</span>
+        <span class="mobile-nav-meta">Upload</span>
       </button>
     </nav>
   </div>
@@ -585,7 +608,7 @@
   <!-- Toast Container -->
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 
-  <script src="./data.js"></script>
-  <script src="./app.js"></script>
+  <script src="./data.js?v=3"></script>
+  <script src="./app.js?v=3"></script>
 </body>
 </html>
