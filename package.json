@@ -1,8 +1,8 @@
 {
   "name": "fashion-from-home",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Hyper-local clothing shop and fresh stock discovery app for Khandwa, MP.",
+  "description": "Multi-city local clothing shop and fresh stock discovery platform.",
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js"

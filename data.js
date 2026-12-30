@@ -1,6 +1,7 @@
 /**
- * Fashion from Home — Seed Catalog Data (Khandwa, MP)
+ * Fashion from Home — Seed Catalog Data (Multi-City / Open Location)
  * All shop profiles and contact numbers below are sample demo data for prototyping.
+ * Shopkeepers from any city, town, or market can register their own shop inside the app.
  */
 (function () {
   const now = Date.now();
@@ -17,14 +18,6 @@
     { id: 'streetwear', label: 'Daily & Streetwear' },
     { id: 'footwear', label: 'Footwear' },
     { id: 'accessories', label: 'Accessories' },
-  ];
-
-  window.FFH_MARKETS = [
-    'Bombay Bazar',
-    'Station Road',
-    'Budhwara Bazar',
-    'Anand Nagar',
-    'Indore Road',
   ];
 
   window.FFH_SIZES = [
@@ -60,8 +53,9 @@
     {
       id: 'narmada-vastra',
       name: 'Narmada Vastra Bhandar',
-      area: 'Bombay Bazar',
-      address: 'Main Chowk, Bombay Bazar, Khandwa, MP',
+      city: 'Indore',
+      area: 'Rajwada',
+      address: 'Main Chowk, Rajwada Market, Indore',
       phone: '919800000011',
       timings: '10:30 AM – 9:00 PM',
       specialty: 'Sarees, Bridal & Festive Ethnic',
@@ -72,10 +66,11 @@
       demo: true,
     },
     {
-      id: 'khandwa-looms',
-      name: 'Khandwa Looms & Kurtis',
-      area: 'Anand Nagar',
-      address: 'Near College Road Crossing, Anand Nagar, Khandwa, MP',
+      id: 'looms-and-kurtis',
+      name: 'Looms & Kurtis Studio',
+      city: 'Jaipur',
+      area: 'Johari Bazar',
+      address: 'Near Badi Chaupar, Johari Bazar, Jaipur',
       phone: '919800000022',
       timings: '11:00 AM – 8:30 PM',
       specialty: 'Women Kurtis & Co-ord Sets',
@@ -88,13 +83,14 @@
     {
       id: 'rathore-menswear',
       name: 'Rathore Menswear Studio',
-      area: 'Station Road',
-      address: 'Opposite Old Bus Stand Lane, Station Road, Khandwa, MP',
+      city: 'Pune',
+      area: 'FC Road',
+      address: 'Lane 4, Fergusson College Road, Pune',
       phone: '919800000033',
       timings: '10:00 AM – 9:30 PM',
       specialty: 'Mens Shirts, Kurtas & Jackets',
       categories: ['men', 'ethnic', 'bridal'],
-      tagline: 'Breathable linen shirts, wedding kurtas and raw-silk Nehru jackets for Khandwa summers and shaadi season.',
+      tagline: 'Breathable linen shirts, wedding kurtas and raw-silk Nehru jackets for warm summers and shaadi season.',
       cover: './assets/mens-shirt.jpg',
       followers: 96,
       demo: true,
@@ -102,8 +98,9 @@
     {
       id: 'little-steps',
       name: 'Little Steps & Styles',
-      area: 'Budhwara Bazar',
-      address: 'Market Gali No. 2, Budhwara Bazar, Khandwa, MP',
+      city: 'Lucknow',
+      area: 'Hazratganj',
+      address: 'Market Lane 2, Hazratganj, Lucknow',
       phone: '919800000044',
       timings: '11:00 AM – 8:30 PM',
       specialty: 'Kids Festive & Everyday Wear',
@@ -116,8 +113,9 @@
     {
       id: 'deccan-street',
       name: 'Deccan Street Co.',
-      area: 'Indore Road',
-      address: 'Complex Plaza, Indore Road, Khandwa, MP',
+      city: 'Surat',
+      area: 'Vesu',
+      address: 'Complex Plaza, Vesu Main Road, Surat',
       phone: '919800000055',
       timings: '11:00 AM – 9:30 PM',
       specialty: 'Daily & Streetwear Denim',
@@ -130,8 +128,9 @@
     {
       id: 'shree-sneh',
       name: 'Shree Sneh Jutti & Potli',
-      area: 'Bombay Bazar',
-      address: 'Bangle Lane Corner, Bombay Bazar, Khandwa, MP',
+      city: 'Ahmedabad',
+      area: 'CG Road',
+      address: 'Corner Arcade, CG Road, Ahmedabad',
       phone: '919800000066',
       timings: '11:00 AM – 8:45 PM',
       specialty: 'Footwear & Bridal Accessories',
@@ -146,7 +145,7 @@
   window.FFH_SEED_ITEMS = [
     {
       id: 'item-1',
-      shopId: 'khandwa-looms',
+      shopId: 'looms-and-kurtis',
       title: 'Hand-Block Cotton Kurti & Palazzo Set',
       category: 'women',
       minPrice: 950,
@@ -251,7 +250,7 @@
     },
     {
       id: 'item-8',
-      shopId: 'khandwa-looms',
+      shopId: 'looms-and-kurtis',
       title: 'Terracotta Linen Two-Piece Co-ord Set',
       category: 'women',
       minPrice: 1299,

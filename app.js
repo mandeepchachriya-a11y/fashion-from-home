@@ -5,11 +5,10 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'ffh_khandwa_state_v1';
+  const STORAGE_KEY = 'ffh_state_v2';
   const MAX_ITEMS_STORED = 80;
 
   const CATEGORIES = window.FFH_CATEGORIES || [];
-  const MARKETS = window.FFH_MARKETS || [];
   const SIZES = window.FFH_SIZES || [];
   const PRESET_PHOTOS = window.FFH_PRESET_PHOTOS || [];
 
@@ -32,7 +31,7 @@
         return defaultState();
       }
       return {
-        shops: parsed.shops,
+        shops: parsed.shops.map((s) => ({ ...s, city: s.city || 'Local City' })),
         items: parsed.items,
         savedIds: Array.isArray(parsed.savedIds) ? parsed.savedIds : [],
         followedShopIds: Array.isArray(parsed.followedShopIds) ? parsed.followedShopIds : [],
@@ -54,7 +53,7 @@
   const filters = {
     search: '',
     category: 'all',
-    market: 'all',
+    city: 'all',
     freshness: 'all',
     price: 'all',
     sort: 'newest',
@@ -107,8 +106,21 @@
     return state.shops.find((s) => s.id === shopId) || null;
   }
 
+  function getShopLocationLabel(shop) {
+    if (!shop) return '';
+    return [shop.area, shop.city].filter(Boolean).join(', ');
+  }
+
+  function getUniqueCities() {
+    const set = new Set();
+    state.shops.forEach((s) => {
+      if (s.city && s.city.trim()) set.add(s.city.trim());
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }
+
   function buildMapsUrl(shop) {
-    const query = `${shop.name}, ${shop.address || shop.area}, Khandwa, Madhya Pradesh`;
+    const query = [shop.name, shop.address || shop.area, shop.city].filter(Boolean).join(', ');
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
   }
 
@@ -217,17 +229,25 @@
     ).join('');
   }
 
-  function populateSelectOptions() {
-    const marketHtmlAll =
-      '<option value="all">All Markets</option>' +
-      MARKETS.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
-    $('marketFilterSelect').innerHTML = marketHtmlAll;
-    $('shopDirMarketSelect').innerHTML = marketHtmlAll;
+  function populateCityFilters() {
+    const cities = getUniqueCities();
+    const prevDiscoverCity = $('marketFilterSelect').value || filters.city || 'all';
+    const prevDirCity = $('shopDirMarketSelect').value || 'all';
 
-    const marketHtmlReq = MARKETS.map(
-      (m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`
-    ).join('');
-    $('newShopAreaSelect').innerHTML = marketHtmlReq;
+    const cityHtmlAll =
+      '<option value="all">All Cities</option>' +
+      cities.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+
+    $('marketFilterSelect').innerHTML = cityHtmlAll;
+    $('shopDirMarketSelect').innerHTML = cityHtmlAll;
+
+    $('marketFilterSelect').value = cities.includes(prevDiscoverCity) ? prevDiscoverCity : 'all';
+    filters.city = $('marketFilterSelect').value;
+    $('shopDirMarketSelect').value = cities.includes(prevDirCity) ? prevDirCity : 'all';
+  }
+
+  function populateSelectOptions() {
+    populateCityFilters();
 
     const catNoAll = CATEGORIES.filter((c) => c.id !== 'all');
     const catHtmlAll =
@@ -249,7 +269,7 @@
       if (!shop) return false;
       if (filters.inStockOnly && item.soldOut) return false;
       if (filters.category !== 'all' && item.category !== filters.category) return false;
-      if (filters.market !== 'all' && shop.area !== filters.market) return false;
+      if (filters.city !== 'all' && (shop.city || '') !== filters.city) return false;
 
       if (filters.freshness !== 'all') {
         const fresh = getFreshnessInfo(item.createdAt);
@@ -271,7 +291,9 @@
           item.category,
           categoryLabelMap[item.category] || '',
           shop.name,
+          shop.city,
           shop.area,
+          shop.address,
           shop.specialty,
           (item.sizes || []).join(' '),
         ]
@@ -320,7 +342,7 @@
         <div class="card-body">
           <div class="card-shop-row">
             <button type="button" class="card-shop-link" data-open-shop="${escapeHtml(shop.id)}">${escapeHtml(shop.name)}</button>
-            <span class="card-area">${escapeHtml(shop.area)}</span>
+            <span class="card-area">${escapeHtml(shop.city || shop.area)}</span>
           </div>
           <button type="button" class="card-title-btn" data-open-item="${escapeHtml(item.id)}">${escapeHtml(item.title)}</button>
           <div class="card-price-row">
@@ -346,7 +368,7 @@
     const chips = [];
     if (filters.search.trim()) chips.push(`Search: "${filters.search.trim()}"`);
     if (filters.category !== 'all') chips.push(categoryLabelMap[filters.category] || filters.category);
-    if (filters.market !== 'all') chips.push(filters.market);
+    if (filters.city !== 'all') chips.push(filters.city);
     if (filters.freshness === 'today') chips.push('Aaj Aaya');
     if (filters.freshness === 'week') chips.push('Last 7 Days');
     if (filters.price === 'under1000') chips.push('Under \u20B91,000');
@@ -391,7 +413,7 @@
       <button type="button" class="shop-card" data-open-shop="${escapeHtml(shop.id)}">
         <div class="shop-card-cover">
           <img src="${escapeHtml(shop.cover || './assets/hero-boutique.jpg')}" alt="${escapeHtml(shop.name)}" loading="lazy" />
-          <span class="shop-area-pill">${escapeHtml(shop.area)}</span>
+          <span class="shop-area-pill">${escapeHtml(getShopLocationLabel(shop))}</span>
         </div>
         <div class="shop-card-body">
           <h3 class="shop-card-name">${escapeHtml(shop.name)}</h3>
@@ -412,14 +434,14 @@
 
   function renderShopsDirectory() {
     const q = $('shopDirSearchInput').value.trim().toLowerCase();
-    const area = $('shopDirMarketSelect').value;
+    const selectedCity = $('shopDirMarketSelect').value;
     const cat = $('shopDirCategorySelect').value;
 
     const list = state.shops.filter((shop) => {
-      if (area !== 'all' && shop.area !== area) return false;
+      if (selectedCity !== 'all' && (shop.city || '') !== selectedCity) return false;
       if (cat !== 'all' && !(shop.categories || []).includes(cat)) return false;
       if (q) {
-        const hay = `${shop.name} ${shop.area} ${shop.specialty} ${shop.tagline} ${shop.address}`.toLowerCase();
+        const hay = `${shop.name} ${shop.city} ${shop.area} ${shop.specialty} ${shop.tagline} ${shop.address}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -462,7 +484,7 @@
         <div class="profile-info">
           <div class="profile-top-row">
             <div>
-              <p class="hero-eyebrow">${escapeHtml(shop.area)}, Khandwa</p>
+              <p class="hero-eyebrow">${escapeHtml(getShopLocationLabel(shop))}</p>
               <h2 class="profile-name">${escapeHtml(shop.name)}</h2>
             </div>
             <button
@@ -660,7 +682,8 @@
     });
 
     $('modalShareBtn').addEventListener('click', async () => {
-      const shareText = `${item.title} (${formatPriceRange(item.minPrice, item.maxPrice)}) at ${shop.name}, ${shop.area}, Khandwa — Fashion from Home`;
+      const locText = getShopLocationLabel(shop);
+      const shareText = `${item.title} (${formatPriceRange(item.minPrice, item.maxPrice)}) at ${shop.name}, ${locText} — Fashion from Home`;
       if (navigator.share) {
         try {
           await navigator.share({ title: item.title, text: shareText, url: window.location.href });
@@ -757,7 +780,7 @@
     select.innerHTML = state.shops
       .map(
         (s) =>
-          `<option value="${escapeHtml(s.id)}" ${s.id === state.activeStudioShopId ? 'selected' : ''}>${escapeHtml(s.name)} — ${escapeHtml(s.area)}</option>`
+          `<option value="${escapeHtml(s.id)}" ${s.id === state.activeStudioShopId ? 'selected' : ''}>${escapeHtml(s.name)} — ${escapeHtml(getShopLocationLabel(s))}</option>`
       )
       .join('');
     renderStudioAnalytics();
@@ -775,7 +798,7 @@
     const followers = Number(shop.followers || 0) + (isFollowed ? 1 : 0);
 
     $('studioShopNameHeading').textContent = shop.name;
-    $('studioShopAreaSub').textContent = `${shop.area}, Khandwa`;
+    $('studioShopAreaSub').textContent = getShopLocationLabel(shop);
     $('kpiActiveItems').textContent = String(activeItems);
     $('kpiTotalViews').textContent = String(totalViews);
     $('kpiTotalInquiries').textContent = String(totalInquiries);
@@ -864,7 +887,7 @@
   function clearAllFilters() {
     filters.search = '';
     filters.category = 'all';
-    filters.market = 'all';
+    filters.city = 'all';
     filters.freshness = 'all';
     filters.price = 'all';
     filters.sort = 'newest';
@@ -926,7 +949,7 @@
 
     // Toolbar filters
     $('marketFilterSelect').addEventListener('change', (e) => {
-      filters.market = e.target.value;
+      filters.city = e.target.value;
       renderStockGrid();
     });
     $('freshnessFilterSelect').addEventListener('change', (e) => {
@@ -1178,7 +1201,8 @@
       errEl.hidden = true;
 
       const name = $('newShopNameInput').value.trim();
-      const area = $('newShopAreaSelect').value;
+      const city = $('newShopCityInput').value.trim();
+      const area = $('newShopAreaInput').value.trim();
       const phone = $('newShopPhoneInput').value.replace(/\D/g, '');
       const address = $('newShopAddressInput').value.trim();
       const timings = $('newShopHoursInput').value.trim() || '10:30 AM – 9:00 PM';
@@ -1187,6 +1211,16 @@
 
       if (name.length < 3) {
         errEl.textContent = 'Please enter your shop name (at least 3 characters).';
+        errEl.hidden = false;
+        return;
+      }
+      if (city.length < 2) {
+        errEl.textContent = 'Please enter your city or town.';
+        errEl.hidden = false;
+        return;
+      }
+      if (area.length < 2) {
+        errEl.textContent = 'Please enter your market or area name.';
         errEl.hidden = false;
         return;
       }
@@ -1216,13 +1250,14 @@
       const newShop = {
         id: slug,
         name,
+        city,
         area,
         address,
         phone: phone.length === 10 ? `91${phone}` : phone,
         timings,
         specialty: categoryLabelMap[primaryCat] || 'Clothing Store',
         categories: [primaryCat],
-        tagline: tagline || `Fresh ${categoryLabelMap[primaryCat] || 'clothing'} arrivals in ${area}, Khandwa.`,
+        tagline: tagline || `Fresh ${categoryLabelMap[primaryCat] || 'clothing'} arrivals in ${area}, ${city}.`,
         cover: catPhotoMap[primaryCat] || './assets/hero-boutique.jpg',
         followers: 1,
         demo: false,
@@ -1234,11 +1269,12 @@
 
       $('addShopForm').reset();
       closeAddShopModal();
+      populateCityFilters();
       renderHeroStats();
       renderFeaturedShops();
       renderShopsDirectory();
       renderStudio();
-      showToast(`"${newShop.name}" registered! Ready to post stock.`);
+      showToast(`"${newShop.name}" (${city}) registered! Ready to post stock.`);
     });
 
     // Reset Demo Data
@@ -1246,6 +1282,7 @@
       state = defaultState();
       pendingDeleteId = null;
       persistState();
+      populateCityFilters();
       updateSavedBadges();
       renderHeroStats();
       renderStockGrid();
