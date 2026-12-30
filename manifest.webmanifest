@@ -1,0 +1,9 @@
+{
+  "name": "Fashion from Home",
+  "short_name": "FashionHome",
+  "description": "Discover fresh clothing stock at local shops across Khandwa, MP.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FAF8F5",
+  "theme_color": "#C25E3B"
+}
