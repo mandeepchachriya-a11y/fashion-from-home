@@ -1,0 +1,125 @@
+{
+  "entities": {
+    "Shop": {
+      "title": "Shop",
+      "description": "Clothing store profile submitted by a signed-in shopkeeper. Publicly visible only when status is approved; updates and deletes are admin-only to prevent post-approval changes or orphaned items.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "name": { "type": "string", "minLength": 3, "maxLength": 60 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "area": { "type": "string", "minLength": 2, "maxLength": 50 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 140 },
+        "phone": { "type": "string", "pattern": "^[0-9]{10,13}$" },
+        "timings": { "type": "string", "maxLength": 60 },
+        "specialty": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["women", "men", "ethnic", "bridal", "kids", "streetwear", "footwear", "accessories"]
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "cover": { "type": "string", "maxLength": 140000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "blocked"] },
+        "verified": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "demo": { "type": "boolean" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["ownerId", "name", "city", "area", "address", "phone", "specialty", "categories", "status", "verified", "featured", "createdAt", "updatedAt"]
+    },
+    "Item": {
+      "title": "Item",
+      "description": "Clothing stock listing uploaded by a shop owner. Publicly visible only when status is active; items on pending shops start as awaiting_approval until admin approves the shop.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "shopId": { "type": "string" },
+        "shopName": { "type": "string", "maxLength": 60 },
+        "city": { "type": "string", "maxLength": 40 },
+        "area": { "type": "string", "maxLength": 50 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["women", "men", "ethnic", "bridal", "kids", "streetwear", "footwear", "accessories"] },
+        "minPrice": { "type": "number", "minimum": 50, "maximum": 500000 },
+        "maxPrice": { "type": "number", "minimum": 0, "maximum": 500000 },
+        "sizes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["XS", "S", "M", "L", "XL", "XXL", "Free Size", "Kids 2-4Y", "Kids 5-8Y", "Kids 9-12Y", "UK 5-9", "UK 6-10"]
+          },
+          "maxItems": 12
+        },
+        "note": { "type": "string", "maxLength": 240 },
+        "image": { "type": "string", "maxLength": 180000 },
+        "soldOut": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "hidden", "awaiting_approval"] },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["ownerId", "shopId", "shopName", "city", "area", "title", "category", "minPrice", "maxPrice", "sizes", "image", "soldOut", "status", "createdAt", "updatedAt"]
+    },
+    "SavedItem": {
+      "title": "SavedItem",
+      "description": "Private user wishlist reference stored under /userProfiles/{uid}/savedItems/{itemId}.",
+      "type": "object",
+      "properties": {
+        "itemId": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["itemId", "createdAt"]
+    },
+    "FollowedShop": {
+      "title": "FollowedShop",
+      "description": "Private user followed-shop reference stored under /userProfiles/{uid}/followedShops/{shopId}.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["shopId", "createdAt"]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "WhatsApp inquiry event logged by a signed-in non-owner shopper for an approved shop (and active item when specified).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "shopId": { "type": "string" },
+        "shopOwnerId": { "type": "string" },
+        "shopName": { "type": "string", "maxLength": 60 },
+        "itemId": { "type": "string", "maxLength": 100 },
+        "itemTitle": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["userId", "shopId", "shopOwnerId", "shopName", "itemId", "itemTitle", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/shops/{shopId}": {
+      "schema": { "$ref": "#/entities/Shop" },
+      "description": "Publicly readable when status is approved; owners can read their own; admin can read/update/delete all."
+    },
+    "/items/{itemId}": {
+      "schema": { "$ref": "#/entities/Item" },
+      "description": "Publicly readable when status is active; owners can read their own, toggle soldOut on active items, and delete non-hidden items."
+    },
+    "/userProfiles/{uid}/savedItems/{itemId}": {
+      "schema": { "$ref": "#/entities/SavedItem" },
+      "description": "Private wishlist item refs accessible only by owner and admin."
+    },
+    "/userProfiles/{uid}/followedShops/{shopId}": {
+      "schema": { "$ref": "#/entities/FollowedShop" },
+      "description": "Private followed shop refs accessible only by owner and admin."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Readable by admin, shop owner, or inquiring user; deletable by admin or inquiring user."
+    }
+  }
+}

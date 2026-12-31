@@ -2035,21 +2035,24 @@ body[data-main-tab='shop'] .clients-subnav-wrap {
     display: none;
   }
 
-  .filter-controls {
-    width: 100%;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    padding-bottom: 4px;
-    scrollbar-width: none;
+  .toolbar-row {
+    min-width: 0;
+    max-width: 100%;
   }
 
-  .filter-controls::-webkit-scrollbar {
-    display: none;
+  .filter-controls {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding-bottom: 0;
   }
 
   .select-field,
+  .select-field select,
   .toggle-chip {
-    flex-shrink: 0;
+    max-width: 100%;
   }
 
   .form-row-2 {
@@ -2073,6 +2076,307 @@ body[data-main-tab='shop'] .clients-subnav-wrap {
   }
 
   .modal-secondary-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ==================== Auth, Status Badges & Admin Panel ==================== */
+.header-auth-area {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 6px 0 6px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.user-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.user-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-signout-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-warm);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.user-signout-btn:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.auth-fallback-bar {
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--border-strong);
+  padding: 10px 0;
+}
+
+.auth-fallback-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.auth-gate-card {
+  text-align: center;
+  padding: 44px 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  max-width: 620px;
+  margin: 12px auto 28px;
+}
+
+.auth-gate-card .section-subtitle {
+  margin: 10px auto 22px;
+  max-width: 48ch;
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.my-shops-strip-wrap {
+  margin-bottom: 18px;
+}
+
+.my-shops-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.my-shops-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.my-shop-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.my-shop-chip.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.status-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.status-tag.is-approved,
+.status-tag.is-active {
+  background: var(--sage-bg);
+  color: var(--sage);
+}
+
+.status-tag.is-pending,
+.status-tag.is-awaiting_approval {
+  background: #fdf3dc;
+  color: #8f6212;
+}
+
+.status-tag.is-blocked,
+.status-tag.is-hidden {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.status-tag.is-verified {
+  background: #e8f1fb;
+  color: #1f5ca8;
+}
+
+.status-tag.is-featured {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.kpi-status-val {
+  font-size: 16px;
+  text-transform: capitalize;
+}
+
+.kpi-accent {
+  color: var(--accent);
+}
+
+/* Admin Panel */
+.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.admin-kpi-card {
+  background: var(--surface);
+}
+
+.admin-section-card {
+  margin-bottom: 20px;
+}
+
+.admin-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-pill {
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.admin-pill.is-active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+
+.admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.admin-row-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-row-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.admin-row-info {
+  min-width: 0;
+}
+
+.admin-row-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-row-sub {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.admin-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mobile-bottom-nav.has-admin {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .admin-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .header-auth-area .btn-sm {
+    height: 34px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+
+  .user-name {
+    display: none;
+  }
+
+  .admin-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "eco-racer-stpdm",
+    "production": "eco-racer-stpdm"
+  }
+}

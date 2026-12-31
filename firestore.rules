@@ -1,0 +1,350 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// 1. /shops/{shopId}: ownerId (string, immutable), name (string trimmed 3..60), city (string trimmed 2..40),
+//    area (string trimmed 2..50), address (string trimmed 5..140), phone (string 10-13 digits, public business WhatsApp),
+//    timings (string <= 60), specialty (string trimmed 2..60), categories (list 1..8 unique valid category enums),
+//    tagline (string <= 160), cover (string <= 140000, ./assets/ path or jpeg base64 data URL),
+//    status ('pending'|'approved'|'blocked'), verified (bool), featured (bool), demo (bool),
+//    createdAt (number ms, bounded by request.time, immutable), updatedAt (number ms, bounded by request.time)
+// 2. /items/{itemId}: ownerId (string, immutable), shopId (string slug <= 100, immutable),
+//    shopName (string == parent shop.name), city (string == parent shop.city), area (string == parent shop.area),
+//    title (string trimmed 3..80), category (enum of 8 categories),
+//    minPrice (number 50..500000), maxPrice (number 0 or minPrice..500000),
+//    sizes (list <= 12 unique valid size enums), note (string <= 240),
+//    image (string <= 180000, ./assets/ path or jpeg base64 data URL),
+//    soldOut (bool), status ('active'|'hidden'|'awaiting_approval'),
+//    createdAt (number ms, bounded by request.time, immutable), updatedAt (number ms, bounded by request.time)
+// 3. /userProfiles/{uid}: container only (direct create/update denied to prevent list payload stuffing)
+//    - /userProfiles/{uid}/savedItems/{itemId}: { itemId (== doc ID), createdAt (recent ms) }
+//    - /userProfiles/{uid}/followedShops/{shopId}: { shopId (== doc ID), createdAt (recent ms) }
+// 4. /inquiries/{inquiryId}: userId (string, immutable), shopId (string slug), shopOwnerId (== parent shop.ownerId),
+//    shopName (== parent shop.name), itemId ('' or active itemId in same shop), itemTitle (matching title or 'General Shop Inquiry'),
+//    createdAt (recent ms)
+//
+// Access Matrix:
+// - /shops/{shopId}: get/list: approved public OR owner OR admin; create: signed-in non-anonymous owner (auto-ID, pending/unverified/unfeatured, recent timestamps) OR admin (slug ID);
+//   update: admin only (prevents post-approval bait-and-switch); delete: admin only (prevents orphaned active items).
+// - /items/{itemId}: get/list: active public OR owner OR admin; create: signed-in shop owner for non-blocked shop (active only if shop approved, awaiting_approval if shop pending, denormalized fields verified against parent shop) OR admin;
+//   update: owner (only soldOut & updatedAt on active items) OR admin (full validated update, ownerId/shopId/createdAt immutable);
+//   delete: admin OR owner (non-hidden items only).
+// - /userProfiles/{uid}: get/delete: owner OR admin; list: admin only; create/update: denied.
+// - /userProfiles/{uid}/savedItems/{itemId}: get/list/delete: owner OR admin; create: owner referencing active item; update: denied.
+// - /userProfiles/{uid}/followedShops/{shopId}: get/list/delete: owner OR admin; create: owner referencing approved shop; update: denied.
+// - /inquiries/{inquiryId}: get/list: admin OR shopOwnerId OR inquiring userId; create: signed-in non-anonymous non-owner referencing approved shop (and active item if itemId non-empty);
+//   update: denied; delete: admin OR inquiring userId.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null
+        && 'firebase' in request.auth.token
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'mandeepchachriya@gmail.com'
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidAutoId(id) {
+      return id is string && id.matches('^[a-zA-Z0-9]{20}$');
+    }
+
+    function isValidSlugId(id) {
+      return id is string && id.matches('^[a-zA-Z0-9_-]{3,100}$');
+    }
+
+    function isValidRefId(id) {
+      return id is string && id.matches('^[a-zA-Z0-9_-]{1,100}$');
+    }
+
+    function isRecentTime(ms) {
+      return ms is number
+        && ms >= request.time.toMillis() - 300000
+        && ms <= request.time.toMillis() + 300000;
+    }
+
+    function isItemCreateTime(ms) {
+      return ms is number
+        && ms >= request.time.toMillis() - 4 * 86400000
+        && ms <= request.time.toMillis() + 300000;
+    }
+
+    function isAdminSeedTime(ms) {
+      return ms is number
+        && ms >= request.time.toMillis() - 30 * 86400000
+        && ms <= request.time.toMillis() + 300000;
+    }
+
+    function isValidMediaSrc(src, maxLen) {
+      return src is string
+        && src.size() >= 1
+        && src.size() <= maxLen
+        && (src.matches('^[.]/assets/[a-zA-Z0-9._-]+$')
+          || src.matches('^data:image/jpeg;base64,[a-zA-Z0-9+/=]+$'));
+    }
+
+    function isValidCategory(cat) {
+      return cat is string
+        && cat in ['women', 'men', 'ethnic', 'bridal', 'kids', 'streetwear', 'footwear', 'accessories'];
+    }
+
+    function shopExists(shopId) {
+      return exists(/databases/$(database)/documents/shops/$(shopId));
+    }
+
+    function getShop(shopId) {
+      return get(/databases/$(database)/documents/shops/$(shopId));
+    }
+
+    function itemExists(itemId) {
+      return exists(/databases/$(database)/documents/items/$(itemId));
+    }
+
+    function getItem(itemId) {
+      return get(/databases/$(database)/documents/items/$(itemId));
+    }
+
+    function isValidShop(data) {
+      return hasRequiredFields([
+          'ownerId', 'name', 'city', 'area', 'address', 'phone',
+          'specialty', 'categories', 'status', 'verified', 'featured',
+          'createdAt', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields([
+          'ownerId', 'name', 'city', 'area', 'address', 'phone', 'timings',
+          'specialty', 'categories', 'tagline', 'cover', 'status',
+          'verified', 'featured', 'demo', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.name is string && data.name.trim().size() >= 3 && data.name.size() <= 60
+        && data.city is string && data.city.trim().size() >= 2 && data.city.size() <= 40
+        && data.area is string && data.area.trim().size() >= 2 && data.area.size() <= 50
+        && data.address is string && data.address.trim().size() >= 5 && data.address.size() <= 140
+        && data.phone is string && data.phone.matches('^[0-9]{10,13}$')
+        && (!('timings' in data) || (data.timings is string && data.timings.size() <= 60))
+        && data.specialty is string && data.specialty.trim().size() >= 2 && data.specialty.size() <= 60
+        && data.categories is list && data.categories.size() >= 1 && data.categories.size() <= 8
+        && data.categories.hasOnly(['women', 'men', 'ethnic', 'bridal', 'kids', 'streetwear', 'footwear', 'accessories'])
+        && data.categories.size() == data.categories.toSet().size()
+        && (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 160))
+        && (!('cover' in data) || isValidMediaSrc(data.cover, 140000))
+        && data.status is string && data.status in ['pending', 'approved', 'blocked']
+        && data.verified is bool
+        && data.featured is bool
+        && (!('demo' in data) || data.demo is bool)
+        && data.createdAt is number && data.createdAt > 0
+        && data.updatedAt is number && data.updatedAt > 0;
+    }
+
+    function isValidItem(data) {
+      return hasRequiredFields([
+          'ownerId', 'shopId', 'shopName', 'city', 'area', 'title',
+          'category', 'minPrice', 'maxPrice', 'sizes', 'image',
+          'soldOut', 'status', 'createdAt', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields([
+          'ownerId', 'shopId', 'shopName', 'city', 'area', 'title',
+          'category', 'minPrice', 'maxPrice', 'sizes', 'note', 'image',
+          'soldOut', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && isValidRefId(data.shopId)
+        && data.shopName is string && data.shopName.trim().size() >= 2 && data.shopName.size() <= 60
+        && data.city is string && data.city.trim().size() >= 2 && data.city.size() <= 40
+        && data.area is string && data.area.trim().size() >= 2 && data.area.size() <= 50
+        && data.title is string && data.title.trim().size() >= 3 && data.title.size() <= 80
+        && isValidCategory(data.category)
+        && data.minPrice is number && data.minPrice >= 50 && data.minPrice <= 500000
+        && data.maxPrice is number && data.maxPrice >= 0 && data.maxPrice <= 500000
+        && (data.maxPrice == 0 || data.maxPrice >= data.minPrice)
+        && data.sizes is list && data.sizes.size() <= 12
+        && data.sizes.hasOnly([
+          'XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size',
+          'Kids 2-4Y', 'Kids 5-8Y', 'Kids 9-12Y', 'UK 5-9', 'UK 6-10'
+        ])
+        && data.sizes.size() == data.sizes.toSet().size()
+        && (!('note' in data) || (data.note is string && data.note.size() <= 240))
+        && isValidMediaSrc(data.image, 180000)
+        && data.soldOut is bool
+        && data.status is string && data.status in ['active', 'hidden', 'awaiting_approval']
+        && data.createdAt is number && data.createdAt > 0
+        && data.updatedAt is number && data.updatedAt > 0;
+    }
+
+    function isValidInquiry(data) {
+      return hasRequiredFields([
+          'userId', 'shopId', 'shopOwnerId', 'shopName', 'itemId', 'itemTitle', 'createdAt'
+        ])
+        && hasOnlyAllowedFields([
+          'userId', 'shopId', 'shopOwnerId', 'shopName', 'itemId', 'itemTitle', 'createdAt'
+        ])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && isValidRefId(data.shopId)
+        && data.shopOwnerId is string && data.shopOwnerId.size() >= 1 && data.shopOwnerId.size() <= 128
+        && data.shopName is string && data.shopName.trim().size() >= 1 && data.shopName.size() <= 60
+        && data.itemId is string && data.itemId.size() <= 100
+        && data.itemTitle is string && data.itemTitle.trim().size() >= 1 && data.itemTitle.size() <= 80
+        && data.createdAt is number && data.createdAt > 0;
+    }
+
+    function isValidInquiryItem(data) {
+      return (data.itemId == '' && data.itemTitle == 'General Shop Inquiry')
+        || (isValidRefId(data.itemId)
+          && itemExists(data.itemId)
+          && getItem(data.itemId).data.shopId == data.shopId
+          && getItem(data.itemId).data.status == 'active'
+          && data.itemTitle == getItem(data.itemId).data.title);
+    }
+
+    match /shops/{shopId} {
+      allow get, list: if resource.data.status == 'approved'
+        || isAdmin()
+        || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
+
+      allow create: if isAuthenticated()
+        && isValidShop(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && isRecentTime(request.resource.data.updatedAt)
+        && request.resource.data.updatedAt >= request.resource.data.createdAt
+        && ((isAdmin()
+            && isValidSlugId(shopId)
+            && isAdminSeedTime(request.resource.data.createdAt))
+          || (isValidAutoId(shopId)
+            && isRecentTime(request.resource.data.createdAt)
+            && request.resource.data.status == 'pending'
+            && request.resource.data.verified == false
+            && request.resource.data.featured == false
+            && request.resource.data.get('demo', false) == false));
+
+      allow update: if isAdmin()
+        && isValidShop(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt', 'demo'])
+        && isRecentTime(request.resource.data.updatedAt);
+
+      allow delete: if isAdmin();
+    }
+
+    match /items/{itemId} {
+      allow get, list: if resource.data.status == 'active'
+        || isAdmin()
+        || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
+
+      allow create: if isAuthenticated()
+        && isValidItem(request.resource.data)
+        && isRecentTime(request.resource.data.updatedAt)
+        && request.resource.data.updatedAt >= request.resource.data.createdAt
+        && shopExists(request.resource.data.shopId)
+        && request.resource.data.shopName == getShop(request.resource.data.shopId).data.name
+        && request.resource.data.city == getShop(request.resource.data.shopId).data.city
+        && request.resource.data.area == getShop(request.resource.data.shopId).data.area
+        && ((isAdmin()
+            && isValidSlugId(itemId)
+            && isAdminSeedTime(request.resource.data.createdAt)
+            && (request.resource.data.ownerId == request.auth.uid
+              || request.resource.data.ownerId == getShop(request.resource.data.shopId).data.ownerId))
+          || (isValidAutoId(itemId)
+            && isItemCreateTime(request.resource.data.createdAt)
+            && request.resource.data.ownerId == request.auth.uid
+            && getShop(request.resource.data.shopId).data.ownerId == request.auth.uid
+            && getShop(request.resource.data.shopId).data.status != 'blocked'
+            && ((getShop(request.resource.data.shopId).data.status == 'approved'
+                && request.resource.data.status == 'active')
+              || (getShop(request.resource.data.shopId).data.status == 'pending'
+                && request.resource.data.status == 'awaiting_approval'))));
+
+      allow update: if isAuthenticated()
+        && isValidItem(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'shopId', 'createdAt'])
+        && isRecentTime(request.resource.data.updatedAt)
+        && (isAdmin()
+          || (resource.data.ownerId == request.auth.uid
+            && resource.data.status == 'active'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['soldOut', 'updatedAt'])));
+
+      allow delete: if isAdmin()
+        || (isAuthenticated()
+          && resource.data.ownerId == request.auth.uid
+          && resource.data.status != 'hidden');
+    }
+
+    match /userProfiles/{uid} {
+      allow get, delete: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if false;
+
+      match /savedItems/{itemId} {
+        allow get, list, delete: if isOwner(uid) || isAdmin();
+        allow create: if isOwner(uid)
+          && isValidRefId(itemId)
+          && hasRequiredFields(['itemId', 'createdAt'])
+          && hasOnlyAllowedFields(['itemId', 'createdAt'])
+          && request.resource.data.itemId == itemId
+          && isRecentTime(request.resource.data.createdAt)
+          && itemExists(itemId)
+          && getItem(itemId).data.status == 'active';
+        allow update: if false;
+      }
+
+      match /followedShops/{shopId} {
+        allow get, list, delete: if isOwner(uid) || isAdmin();
+        allow create: if isOwner(uid)
+          && isValidRefId(shopId)
+          && hasRequiredFields(['shopId', 'createdAt'])
+          && hasOnlyAllowedFields(['shopId', 'createdAt'])
+          && request.resource.data.shopId == shopId
+          && isRecentTime(request.resource.data.createdAt)
+          && shopExists(shopId)
+          && getShop(shopId).data.status == 'approved';
+        allow update: if false;
+      }
+    }
+
+    match /inquiries/{inquiryId} {
+      allow get, list: if isAdmin()
+        || (isAuthenticated()
+          && (resource.data.shopOwnerId == request.auth.uid
+            || resource.data.userId == request.auth.uid));
+
+      allow create: if isAuthenticated()
+        && isValidAutoId(inquiryId)
+        && isValidInquiry(request.resource.data)
+        && request.resource.data.userId == request.auth.uid
+        && isRecentTime(request.resource.data.createdAt)
+        && shopExists(request.resource.data.shopId)
+        && getShop(request.resource.data.shopId).data.status == 'approved'
+        && request.resource.data.shopOwnerId == getShop(request.resource.data.shopId).data.ownerId
+        && request.resource.data.shopName == getShop(request.resource.data.shopId).data.name
+        && request.resource.data.shopOwnerId != request.auth.uid
+        && isValidInquiryItem(request.resource.data);
+
+      allow update: if false;
+      allow delete: if isAdmin()
+        || (isAuthenticated() && resource.data.userId == request.auth.uid);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
